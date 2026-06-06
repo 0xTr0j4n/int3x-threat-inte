@@ -1,19 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quellostanco / INT3X - Threat Intel Dashboard</title>
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <title>INT3X Threat Intelligence Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { margin: 0; padding: 0; background-color: #080C12; }
+    </style>
 </head>
-<body style="margin: 0; background-color: #080C12;">
+<body>
 
     <div id="root"></div>
 
     <script type="text/babel">
-        // جلب الـ useState من الـ CDN مباشرة
         const { useState } = React;
 
         const C = {
@@ -38,7 +41,6 @@
           textDim:  "#94A3B8",
         };
 
-        // ─── DATA ────────────────────────────────────────────────────────────────────
         const KILL_CHAIN = [
           {
             phase:"RECONNAISSANCE", num:"01", date:"Pre-Feb 2026", color:C.purple, icon:"🔍",
@@ -333,11 +335,7 @@
           const connectedTo = id => new Set(
             edges.filter(e=>e.a===id||e.b===id).map(e=>e.a===id?e.b:e.a)
           );
-          const isHov   = id => hov===id;
-          const isDim   = id => !!hov && !isHov(id) && !connectedTo(hov).has(id);
-          const edgeBright = e => !!hov && (e.a===hov||e.b===hov);
-          const edgeDim    = e => !!hov && !edgeBright(e);
-          return { hov, setHov, nodeById, connectedTo, isHov, isDim, edgeBright, edgeDim };
+          return { hov, setHov, nodeById, connectedTo, isHov: id=>hov===id, isDim: id=>!!hov && hov!==id && !connectedTo(hov).has(id), edgeBright: e=>!!hov && (e.a===hov||e.b===hov), edgeDim: e=>!!hov && e.a!==hov && e.b!==hov };
         }
 
         function GraphEdge({ nodes, edge, bright, dim }) {
@@ -367,8 +365,7 @@
                 stroke={node.color}
                 strokeWidth={hovered?3:1.5}
                 opacity={dimmed?0.1:1}
-                style={{ transition:"all 0.15s",
-                  filter:hovered?`drop-shadow(0 0 10px ${node.color}99)`:"none" }}
+                style={{ transition:"all 0.15s" }}
               />
               <text x={node.x} y={node.y+1}
                 textAnchor="middle" dominantBaseline="middle"
@@ -397,73 +394,29 @@
           const [active, setActive] = useState(null);
           return (
             <div>
-              <VizHeader icon="⏱" title="Attack Kill Chain — Campaign Timeline"
-                sub="Feb 9 – May 18, 2026  ·  Click any phase card to expand details"/>
+              <VizHeader icon="⏱" title="Attack Kill Chain — Campaign Timeline" sub="Feb 9 – May 18, 2026  ·  Click any phase card to expand details"/>
               <div style={{ position:"relative", paddingLeft:108 }}>
-                <div style={{
-                  position:"absolute", left:97, top:18, bottom:18, width:3, borderRadius:2,
-                  background:"linear-gradient(180deg,#8B5CF6 0%,#F97316 28%,#DC2626 60%,#E53935 78%,#22C55E 100%)",
-                }}/>
+                <div style={{ position:"absolute", left:97, top:18, bottom:18, width:3, background:"linear-gradient(180deg,#8B5CF6 0%,#F97316 28%,#DC2626 60%,#E53935 78%,#22C55E 100%)" }}/>
                 {KILL_CHAIN.map((ev,i) => {
                   const open = active===i;
                   return (
-                    <div key={i} onClick={()=>setActive(open?null:i)}
-                      style={{ display:"flex", alignItems:"flex-start", marginBottom:10,
-                        cursor:"pointer", opacity:active!==null&&!open?0.4:1,
-                        transition:"opacity 0.2s" }}>
-                      <div style={{
-                        position:"absolute", left:0, width:90, textAlign:"right",
-                        paddingRight:10, paddingTop:11, fontSize:9.5,
-                        color:C.textDim, lineHeight:1.3, fontFamily:"monospace",
-                      }}>
-                        {ev.date}
-                      </div>
-                      <div style={{
-                        position:"absolute", left:86,
-                        width:24, height:24, borderRadius:"50%", marginTop:7, zIndex:2,
-                        background:open?ev.color:C.surface2,
-                        border:`2.5px solid ${ev.color}`,
-                        display:"flex", alignItems:"center", justifyContent:"center",
-                        fontSize:10, transition:"all 0.2s",
-                        boxShadow:open?`0 0 16px ${ev.color}88`:"none",
-                      }}>
-                        {ev.icon}
-                      </div>
-                      <div style={{
-                        flex:1, background:open?C.surface3:C.surface2,
-                        border:`1.5px solid ${open?ev.color:C.border}`,
-                        borderRadius:8, padding:"10px 14px", transition:"all 0.2s",
-                      }}>
-                        <div style={{ display:"flex", justifyContent:"space-between",
-                          alignItems:"flex-start", flexWrap:"wrap", gap:6 }}>
+                    <div key={i} onClick={()=>setActive(open?null:i)} style={{ display:"flex", alignItems:"flex-start", marginBottom:10, cursor:"pointer", opacity:active!==null&&!open?0.4:1, transition:"opacity 0.2s" }}>
+                      <div style={{ position:"absolute", left:0, width:90, textAlign:"right", paddingRight:10, paddingTop:11, fontSize:9.5, color:C.textDim, fontFamily:"monospace" }}>{ev.date}</div>
+                      <div style={{ position:"absolute", left:86, width:24, height:24, borderRadius:"50%", marginTop:7, zIndex:2, background:open?ev.color:C.surface2, border:`2.5px solid ${ev.color}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:10 }}>{ev.icon}</div>
+                      <div style={{ flex:1, background:open?C.surface3:C.surface2, border:`1.5px solid ${open?ev.color:C.border}`, borderRadius:8, padding:"10px 14px" }}>
+                        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:6 }}>
                           <div>
-                            <div style={{ color:ev.color, fontSize:9, fontWeight:800,
-                              letterSpacing:"0.12em", marginBottom:3, fontFamily:"monospace" }}>
-                              PHASE {ev.num}  ·  {ev.phase}
-                            </div>
-                            <div style={{ color:C.text, fontSize:13, fontWeight:700, lineHeight:1.3 }}>
-                              {ev.title}
-                            </div>
+                            <div style={{ color:ev.color, fontSize:9, fontWeight:800, fontFamily:"monospace" }}>PHASE {ev.num}  ·  {ev.phase}</div>
+                            <div style={{ color:C.text, fontSize:13, fontWeight:700 }}>{ev.title}</div>
                           </div>
-                          <div style={{ display:"flex", gap:5, alignItems:"center", flexShrink:0 }}>
+                          <div style={{ display:"flex", gap:5, alignItems:"center" }}>
                             {ev.severity && <SevBadge level={ev.severity}/>}
-                            {ev.records && (
-                              <span style={{ background:"#060D1A", color:C.cyan, padding:"2px 8px",
-                                borderRadius:3, fontSize:9, fontWeight:700, fontFamily:"monospace" }}>
-                                {ev.records}
-                              </span>
-                            )}
+                            {ev.records && <span style={{ background:"#060D1A", color:C.cyan, padding:"2px 8px", borderRadius:3, fontSize:9, fontWeight:700, fontFamily:"monospace" }}>{ev.records}</span>}
                           </div>
                         </div>
                         {open && (
                           <div style={{ marginTop:10, paddingTop:10, borderTop:`1px solid ${C.border}` }}>
-                            {ev.details.map((d,j)=>(
-                              <div key={j} style={{ display:"flex", gap:8, marginBottom:5,
-                                color:C.textDim, fontSize:11.5, lineHeight:1.5 }}>
-                                <span style={{ color:ev.color, flexShrink:0 }}>›</span>
-                                {d}
-                              </div>
-                            ))}
+                            {ev.details.map((d,j)=>(<div key={j} style={{ display:"flex", gap:8, marginBottom:5, color:C.textDim, fontSize:11.5 }}><span style={{ color:ev.color }}>›</span>{d}</div>))}
                           </div>
                         )}
                       </div>
@@ -477,77 +430,23 @@
 
         function TargetMap() {
           const [sel, setSel] = useState(null);
-          const stats = [
-            { v:"6+",    l:"Total Targets", c:C.gold   },
-            { v:"~1.1M+",l:"Records",       c:C.red    },
-            { v:"5",     l:"Sectors Hit",   c:C.purple },
-            { v:"🇪🇬",    l:"Country",       c:C.green  },
-            { v:"10GB+", l:"Data Volume",   c:C.cyan   },
-            { v:"2",     l:"Defacements",   c:C.orange },
-          ];
           return (
             <div>
-              <VizHeader icon="🎯" title="Victim Landscape — Egypt 2026"
-                sub="All confirmed targets are Egyptian organizations · Click a card for full details"/>
-              <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:18 }}>
-                {stats.map((s,i)=>(
-                  <div key={i} style={{ background:C.surface2, border:`1px solid ${C.border}`,
-                    borderRadius:8, padding:"8px 14px", textAlign:"center", minWidth:80 }}>
-                    <div style={{ color:s.c, fontSize:17, fontWeight:900, lineHeight:1 }}>{s.v}</div>
-                    <div style={{ color:C.muted, fontSize:9.5, marginTop:3 }}>{s.l}</div>
-                  </div>
-                ))}
-              </div>
-              <div style={{ marginBottom:14, overflowX:"auto" }}>
-                <div style={{ display:"flex", gap:0, minWidth:500 }}>
-                  {["Aviation","Industrial","Government","Higher Education","Finance / Education","Technical Education"]
-                    .map((s,i)=>(
-                    <div key={i} style={{
-                      flex:1, textAlign:"center", padding:"5px 4px",
-                      background:["#8B5CF622","#2563EB22","#D9770622","#DC262622","#7F1D1D22","#78350F22"][i],
-                      borderRight:i<5?`1px solid ${C.border}`:"none",
-                      color:["#A78BFA","#60A5FA","#FBBF24","#F87171","#FCA5A5","#FCD34D"][i],
-                      fontSize:9, fontWeight:700, fontFamily:"monospace", letterSpacing:"0.04em",
-                    }}>
-                      {s.split(" ").map((w,j)=><div key={j}>{w}</div>)}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <VizHeader icon="🎯" title="Victim Landscape — Egypt 2026" sub="All confirmed targets are Egyptian organizations · Click a card for full details"/>
               <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(230px,1fr))", gap:10 }}>
                 {VICTIMS.map((v,i)=>{
                   const open = sel===i;
                   return (
-                    <div key={i} onClick={()=>setSel(open?null:i)} style={{
-                      background:open?C.surface3:C.surface2,
-                      border:`2px solid ${open?v.sevColor:C.border}`,
-                      borderRadius:10, padding:"13px 13px 13px 17px",
-                      cursor:"pointer", position:"relative", overflow:"hidden",
-                      transition:"all 0.2s",
-                    }}>
+                    <div key={i} onClick={()=>setSel(open?null:i)} style={{ background:open?C.surface3:C.surface2, border:`2px solid ${open?v.sevColor:C.border}`, borderRadius:10, padding:"13px 13px 13px 17px", cursor:"pointer", position:"relative" }}>
                       <div style={{ position:"absolute", left:0, top:0, bottom:0, width:4, background:v.sevColor }}/>
-                      <div style={{ fontSize:20, marginBottom:6 }}>{v.icon}</div>
-                      <div style={{ color:C.textDim, fontSize:9, fontWeight:700, letterSpacing:"0.08em", marginBottom:4, fontFamily:"monospace" }}>
-                        {v.sector.toUpperCase()}
-                      </div>
-                      <div style={{ color:C.text, fontSize:12.5, fontWeight:700, lineHeight:1.35, marginBottom:8 }}>
-                        {v.org}
-                      </div>
-                      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-                        <SevBadge level={v.sev}/>
-                        <span style={{ color:C.muted, fontSize:9.5 }}>{v.date}</span>
-                      </div>
-                      <div style={{ background:"#040810", borderRadius:4, padding:"4px 8px", fontSize:9.5, color:C.cyan, fontFamily:"monospace" }}>
-                        📦 {v.records}
-                      </div>
+                      <div style={{ fontSize:20 }}>{v.icon}</div>
+                      <div style={{ color:C.textDim, fontSize:9, fontWeight:700, fontFamily:"monospace" }}>{v.sector.toUpperCase()}</div>
+                      <div style={{ color:C.text, fontSize:12.5, fontWeight:700 }}>{v.org}</div>
+                      <div style={{ display:"flex", justifyContent:"space-between", mt:2 }}><SevBadge level={v.sev}/><span style={{ color:C.muted, fontSize:9.5 }}>{v.date}</span></div>
                       {open && (
                         <div style={{ marginTop:10, paddingTop:10, borderTop:`1px solid ${C.border}` }}>
-                          <div style={{ color:C.orange, fontSize:9.5, fontWeight:700, letterSpacing:"0.06em", marginBottom:5, fontFamily:"monospace" }}>
-                            {v.impact.toUpperCase()}
-                          </div>
-                          <div style={{ color:C.textDim, fontSize:11, lineHeight:1.6 }}>
-                            {v.data}
-                          </div>
+                          <div style={{ color:C.orange, fontSize:9.5, fontWeight:700, fontFamily:"monospace" }}>{v.impact.toUpperCase()}</div>
+                          <div style={{ color:C.textDim, fontSize:11 }}>{v.data}</div>
                         </div>
                       )}
                     </div>
@@ -560,68 +459,36 @@
 
         function InfraMap() {
           const g = useGraphState(INFRA_NODES, INFRA_EDGES);
-          const legend = [
-            { c:C.gold,   l:"Threat Actor"        },
-            { c:C.purple, l:"Group Member"        },
-            { c:C.green,  l:"Platform / Tool"     },
-            { c:C.red,    l:"Victim Organization" },
-          ];
           return (
             <div>
-              <VizHeader icon="🔌" title="Attack Infrastructure & Relationship Map"
-                sub="Hover any node to highlight its connections  ·  Dashed lines = indirect / advertising links"/>
-              <div style={{ display:"flex", gap:14, marginBottom:12, flexWrap:"wrap", alignItems:"center" }}>
-                {legend.map((l,i)=>(
-                  <div key={i} style={{ display:"flex", alignItems:"center", gap:6 }}>
-                    <div style={{ width:9, height:9, borderRadius:"50%", background:l.c }}/>
-                    <span style={{ color:C.textDim, fontSize:10.5 }}>{l.l}</span>
-                  </div>
-                ))}
-              </div>
-              <div style={{ background:C.bg, border:`1px solid ${C.border}`, borderRadius:12, overflow:"hidden" }}>
-                <svg viewBox="0 0 620 510" width="100%" style={{ display:"block" }}>
-                  {INFRA_EDGES.map((e,i)=>(
-                    <GraphEdge key={i} nodes={INFRA_NODES} edge={e} bright={g.edgeBright(e)} dim={g.edgeDim(e)}/>
-                  ))}
-                  {INFRA_NODES.map(node=>(
-                    <GraphNode key={node.id} node={node} hovered={g.isHov(node.id)} dimmed={g.isDim(node.id)}
-                      onEnter={()=>g.setHov(node.id)} onLeave={()=>g.setHov(null)}/>
-                  ))}
+              <VizHeader icon="🔌" title="Attack Infrastructure & Relationship Map" sub="Hover any node to highlight its connections"/>
+              <div style={{ background:C.bg, border:`1px solid ${C.border}`, borderRadius:12 }}>
+                <svg viewBox="0 0 620 510" width="100%">
+                  {INFRA_EDGES.map((e,i)=>(<GraphEdge key={i} nodes={INFRA_NODES} edge={e} bright={g.edgeBright(e)} dim={g.edgeDim(e)}/>))}
+                  {INFRA_NODES.map(node=>(<GraphNode key={node.id} node={node} hovered={g.isHov(node.id)} dimmed={g.isDim(node.id)} onEnter={()=>g.setHov(node.id)} onLeave={()=>g.setHov(null)}/>))}
                 </svg>
               </div>
-              {g.hov && (
-                <div style={{ marginTop:8, background:C.surface2, border:`1px solid ${C.border}`, borderRadius:6, padding:"7px 14px", fontSize:12 }}>
-                  <span style={{ color:g.nodeById[g.hov]?.color, fontWeight:700 }}>{g.nodeById[g.hov]?.label}</span>
-                  <span style={{ color:C.muted }}> · {g.nodeById[g.hov]?.sub}</span>
-                  <span style={{ color:C.muted, fontSize:10.5 }}>{" — "}{INFRA_EDGES.filter(e=>e.a===g.hov||e.b===g.hov).length} connections</span>
-                </div>
-              )}
             </div>
           );
         }
 
         function MitreTTPs() {
           const [sel, setSel] = useState(null);
-          const total = MITRE_TACTICS.reduce((s,t)=>s+t.techs.length,0);
           return (
             <div>
-              <VizHeader icon="⚔" title="MITRE ATT&CK® Technique Mapping" sub={`${MITRE_TACTICS.length} tactics  ·  ${total} techniques identified`}/>
-              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(205px,1fr))", gap:8, marginBottom:16 }}>
+              <VizHeader icon="⚔" title="MITRE ATT&CK® Technique Mapping"/>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(205px,1fr))", gap:8 }}>
                 {MITRE_TACTICS.map((tac,ti)=>(
                   <div key={ti} style={{ background:C.surface2, border:`1px solid ${tac.color}33`, borderRadius:8, overflow:"hidden" }}>
-                    <div style={{ background:`${tac.color}18`, padding:"7px 11px", borderBottom:`2px solid ${tac.color}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                      <span style={{ color:tac.color, fontWeight:800, fontSize:9.5, letterSpacing:"0.06em", fontFamily:"monospace" }}>{tac.tactic.toUpperCase()}</span>
-                      <div style={{ background:tac.color, color:C.bg, borderRadius:"50%", width:17, height:17, fontSize:9.5, fontWeight:900, display:"flex", alignItems:"center", justifyContent:"center" }}>{tac.techs.length}</div>
+                    <div style={{ background:`${tac.color}18`, padding:"7px 11px", borderBottom:`2px solid ${tac.color}`, display:"flex", justifyContent:"space-between" }}>
+                      <span style={{ color:tac.color, fontWeight:800, fontSize:9.5 }}>{tac.tactic.toUpperCase()}</span>
                     </div>
                     {tac.techs.map((tech,ki)=>{
                       const key=`${ti}-${ki}`, open=sel===key;
                       return (
-                        <div key={ki} onClick={()=>setSel(open?null:key)} style={{ padding:"8px 11px", borderBottom:ki<tac.techs.length-1?`1px solid ${C.border}`:"none", cursor:"pointer", background:open?C.surface3:"transparent", transition:"background 0.15s" }}>
-                          <div style={{ display:"flex", alignItems:"flex-start", gap:7 }}>
-                            <span style={{ background:`${tac.color}18`, color:tac.color, padding:"2px 5px", borderRadius:3, fontSize:8, fontFamily:"monospace", fontWeight:700, whiteSpace:"nowrap", flexShrink:0, marginTop:1 }}>{tech.id}</span>
-                            <span style={{ color:C.text, fontSize:10.5, fontWeight:600, lineHeight:1.4 }}>{tech.name}</span>
-                          </div>
-                          {open && <div style={{ color:C.textDim, fontSize:10.5, marginTop:7, lineHeight:1.5, paddingLeft:8, borderLeft:`2px solid ${tac.color}66` }}>{tech.detail}</div>}
+                        <div key={ki} onClick={()=>setSel(open?null:key)} style={{ padding:"8px 11px", cursor:"pointer", background:open?C.surface3:"transparent" }}>
+                          <div style={{ display:"flex", gap:7 }}><span style={{ color:tac.color, fontSize:8, fontFamily:"monospace" }}>{tech.id}</span><span style={{ color:C.text, fontSize:10.5 }}>{tech.name}</span></div>
+                          {open && <div style={{ color:C.textDim, fontSize:10.5, marginTop:7 }}>{tech.detail}</div>}
                         </div>
                       );
                     })}
@@ -637,82 +504,36 @@
           return (
             <div>
               <VizHeader icon="🔗" title="Actor Attribution & Identity Graph" sub="OSINT attribution chain that unmasked Quellostanco"/>
-              <div style={{ background:C.surface2, border:`1px solid ${C.gold}33`, borderRadius:8, padding:"10px 14px", marginBottom:14 }}>
-                <div style={{ color:C.gold, fontSize:9.5, fontWeight:800, letterSpacing:"0.1em", marginBottom:6, fontFamily:"monospace" }}>ATTRIBUTION PIVOT CHAIN</div>
-                <div style={{ display:"flex", gap:4, flexWrap:"wrap", alignItems:"center" }}>
-                  {[
-                    { t:"DarkForums Breach", c:C.red }, { t:"→", c:C.muted },
-                    { t:"Outlook Alias", c:C.blue }, { t:"→", c:C.muted },
-                    { t:"GitHub Commits", c:C.slate }, { t:"→", c:C.muted },
-                    { t:"ULP Dataset", c:"#EF4444" }, { t:"→", c:C.muted },
-                    { t:"Phone Match", c:C.orange }, { t:"→", c:C.muted },
-                    { t:"Caller-ID Lookup", c:C.purple }, { t:"→", c:C.muted },
-                    { t:"Upwork Profile", c:"#14B8A6"}, { t:"→", c:C.muted },
-                    { t:"LinkedIn Confirmed ✓", c:C.green },
-                  ].map((item,i)=>(
-                    <span key={i} style={{ color:item.c, fontSize:10, fontWeight:item.t==="→"?400:700, fontFamily:item.t!=="→"?"monospace":"inherit" }}>{item.t}</span>
-                  ))}
-                </div>
-              </div>
-              <div style={{ background:C.bg, border:`1px solid ${C.border}`, borderRadius:12, overflow:"hidden" }}>
-                <svg viewBox="0 0 620 500" width="100%" style={{ display:"block" }}>
-                  <ellipse cx={310} cy={145} rx={195} ry={88} fill="#8B5CF606" stroke="#8B5CF620" strokeWidth={1.5} strokeDasharray="6,5"/>
-                  {ATTR_EDGES.map((e,i)=>{
-                    const n1=ATTR_NODES.find(n=>n.id===e.a);
-                    const n2=ATTR_NODES.find(n=>n.id===e.b);
-                    if (!n1||!n2) return null;
-                    const bright=g.edgeBright(e), dim=g.edgeDim(e);
-                    const dx=n2.x-n1.x, dy=n2.y-n1.y, dist=Math.sqrt(dx*dx+dy*dy)||1;
-                    const x1=n1.x+(dx/dist)*n1.r, y1=n1.y+(dy/dist)*n1.r;
-                    const x2=n2.x-(dx/dist)*n2.r, y2=n2.y-(dy/dist)*n2.r;
-                    return (
-                      <g key={i}>
-                        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={bright?e.color:"#243047"} strokeWidth={bright?2.5:1} opacity={dim?0.06:bright?0.95:0.45} style={{ transition:"all 0.15s" }}/>
-                        {bright && e.label && <text x={(x1+x2)/2} y={(y1+y2)/2-5} textAnchor="middle" fontSize={8} fontWeight="700" fill={e.color} opacity={0.9} style={{ pointerEvents:"none", userSelect:"none" }}>{e.label}</text>}
-                      </g>
-                    );
-                  })}
-                  {ATTR_NODES.map(node=>(
-                    <GraphNode key={node.id} node={node} hovered={g.isHov(node.id)} dimmed={g.isDim(node.id)} onEnter={()=>g.setHov(node.id)} onLeave={()=>g.setHov(null)}/>
-                  ))}
+              <div style={{ background:C.bg, border:`1px solid ${C.border}`, borderRadius:12 }}>
+                <svg viewBox="0 0 620 500" width="100%">
+                  {ATTR_EDGES.map((e,i)=>(<GraphEdge key={i} nodes={ATTR_NODES} edge={e} bright={g.edgeBright(e)} dim={g.edgeDim(e)}/>))}
+                  {ATTR_NODES.map(node=>(<GraphNode key={node.id} node={node} hovered={g.isHov(node.id)} dimmed={g.isDim(node.id)} onEnter={()=>g.setHov(node.id)} onLeave={()=>g.setHov(null)}/>))}
                 </svg>
               </div>
             </div>
           );
         }
 
+        const TABS = [
+          { id:"killchain", label:"Kill Chain",    icon:"⏱" },
+          { id:"targets",   label:"Target Map",    icon:"🎯" },
+          { id:"infra",     label:"Infrastructure",icon:"🔌" },
+          { id:"ttps",      label:"TTPs / MITRE",  icon:"⚔" },
+          { id:"actor",     label:"Actor Graph",   icon:"🔗" },
+        ];
+
         function App() {
           const [tab, setTab] = useState("killchain");
           const views = { killchain: <KillChain/>, targets: <TargetMap/>, infra: <InfraMap/>, ttps: <MitreTTPs/>, actor: <ActorGraph/> };
-          const TABS = [
-            { id:"killchain", label:"Kill Chain",    icon:"⏱" },
-            { id:"targets",   label:"Target Map",    icon:"🎯" },
-            { id:"infra",     label:"Infrastructure",icon:"🔌" },
-            { id:"ttps",      label:"TTPs / MITRE",  icon:"⚔" },
-            { id:"actor",     label:"Actor Graph",   icon:"🔗" },
-          ];
           return (
-            <div style={{ background:C.bg, minHeight:"100vh", color:C.text, fontFamily:"-apple-system,'Segoe UI',system-ui,sans-serif" }}>
-              <div style={{ background:C.surface, borderBottom:`2.5px solid ${C.gold}`, padding:"11px 20px", display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:8 }}>
-                <div>
-                  <div style={{ color:C.gold, fontSize:9, fontWeight:800, letterSpacing:"0.18em", fontFamily:"monospace", marginBottom:3 }}>CYBER THREAT INTELLIGENCE  ·  INTERACTIVE VISUAL ANALYSIS</div>
-                  <div style={{ color:C.text, fontSize:14.5, fontWeight:800 }}>QUELLOSTANCO / INT3X — Egyptian Infrastructure Campaign 2026</div>
-                </div>
-                <div style={{ display:"flex", gap:5, flexWrap:"wrap" }}>
-                  {[["TLP:AMBER","#7F1D1D","#FCA5A5"], ["THREAT: HIGH","#9A3412","#FED7AA"], ["EGYPT 🇪🇬","#14532D","#BBF7D0"], ["ATTRIBUTED ✓","#1E3A5F","#BAE6FD"]].map(([t,bg,fg],i)=>(
-                    <span key={i} style={{ background:bg, color:fg, padding:"3px 9px", borderRadius:3, fontSize:9, fontWeight:800, fontFamily:"monospace" }}>{t}</span>
-                  ))}
-                </div>
+            <div style={{ background:C.bg, minHeight:"100vh", color:C.text, fontFamily:"sans-serif" }}>
+              <div style={{ background:C.surface, borderBottom:`2.5px solid ${C.gold}`, padding:"11px 20px" }}>
+                <div style={{ color:C.text, fontSize:14.5, fontWeight:800 }}>QUELLOSTANCO / INT3X — Egyptian Infrastructure Campaign 2026</div>
               </div>
               <div style={{ background:C.surface, borderBottom:`1px solid ${C.border}`, padding:"0 20px", display:"flex", overflowX:"auto" }}>
-                {TABS.map(t=>{
-                  const on = tab===t.id;
-                  return (
-                    <button key={t.id} onClick={()=>setTab(t.id)} style={{ background:"transparent", border:"none", borderBottom:`2.5px solid ${on?C.gold:"transparent"}`, color:on?C.gold:C.muted, padding:"11px 16px", cursor:"pointer", fontSize:11.5, fontWeight:700, letterSpacing:"0.04em", whiteSpace:"nowrap", display:"flex", alignItems:"center", gap:6, transition:"color 0.15s" }}>
-                      {t.icon} {t.label}
-                    </button>
-                  );
-                })}
+                {TABS.map(t=>(
+                  <button key={t.id} onClick={()=>setTab(t.id)} style={{ background:"transparent", border:"none", borderBottom:`2.5px solid ${tab===t.id?C.gold:"transparent"}`, color:tab===t.id?C.gold:C.muted, padding:"11px 16px", cursor:"pointer" }}>{t.icon} {t.label}</button>
+                ))}
               </div>
               <div style={{ padding:"22px 20px", maxWidth:960, margin:"0 auto" }}>{views[tab]}</div>
             </div>
