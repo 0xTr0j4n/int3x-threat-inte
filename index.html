@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quellostanco / INT3X - Threat Intel Dashboard</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body style="margin: 0; background-color: #080C12;">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // جلب الـ useState من الـ CDN مباشرة
+        const { useState } = React;
+
+        const C = {
+          bg:       "#080C12",
+          surface:  "#0F1520",
+          surface2: "#161E2E",
+          surface3: "#1C2640",
+          border:   "#243047",
+          border2:  "#2E3F5C",
+          gold:     "#F0A500",
+          goldDim:  "#7A5300",
+          red:      "#E53935",
+          redDark:  "#7F1D1D",
+          orange:   "#F97316",
+          purple:   "#8B5CF6",
+          blue:     "#3B82F6",
+          cyan:     "#06B6D4",
+          green:    "#22C55E",
+          slate:    "#64748B",
+          muted:    "#4A5568",
+          text:     "#E2E8F0",
+          textDim:  "#94A3B8",
+        };
+
+        // ─── DATA ────────────────────────────────────────────────────────────────────
+        const KILL_CHAIN = [
+          {
+            phase:"RECONNAISSANCE", num:"01", date:"Pre-Feb 2026", color:C.purple, icon:"🔍",
+            title:"Vulnerability Research & Team Assembly",
+            severity:null, records:null,
+            details:[
+              "Active bug bounty researcher on HackerOne & Bugcrowd under alias 'quello_stanco'",
+              "Recruitment challenges posted on Reddit targeting Egyptian cybersecurity communities",
+              "Vulnerabilities identified in Egyptian educational infrastructure during personal use",
+              "CrowStealer and bigF recruited — INT3X group formally assembled",
+            ],
+          },
+          {
+            phase:"INITIAL ACCESS", num:"02", date:"Feb 9, 2026", color:C.orange, icon:"✈️",
+            title:"EgyptAir — HR Database Compromise",
+            severity:"HIGH", records:"~104,000",
+            details:[
+              "HR and recruitment portal targeted and breached",
+              "~104,000 employee and candidate records exfiltrated",
+              "Includes PII, resumes, internal credentials, contact data",
+              "Database listed for sale on DarkForums immediately after breach",
+            ],
+          },
+          {
+            phase:"IMPACT + SIGNALING", num:"03", date:"Feb 23, 2026", color:C.red, icon:"🏭",
+            title:"Egyptalum — Defacement & System Access Claim",
+            severity:"MEDIUM", records:null,
+            details:[
+              "Official Egyptalum website defaced — INT3X signature displayed",
+              "Group claimed full administrative access to internal systems",
+              "Dual-purpose operation: notoriety signaling + implied data access",
+              "Exact volume of data exfiltrated not confirmed in source intelligence",
+            ],
+          },
+          {
+            phase:"EXFILTRATION", num:"04", date:"Feb 25, 2026", color:C.orange, icon:"🏛️",
+            title:"Roads Authority — Contract Extract System",
+            severity:"HIGH", records:"Not Specified",
+            details:[
+              "Joint operation: Quellostanco + CrowStealer",
+              "General Authority for Roads, Bridges & Land Transport targeted",
+              "Contract Extract System — government procurement data exfiltrated",
+              "Sensitive infrastructure contract intelligence compromised",
+            ],
+          },
+          {
+            phase:"MASS EXFILTRATION", num:"05", date:"May 10, 2026", color:"#DC2626", icon:"🎓",
+            title:"Mansoura University — 989K Student Records",
+            severity:"CRITICAL", records:"~989,000",
+            details:[
+              "Full INT3X operation: Quellostanco + CrowStealer + bigF",
+              "~989,000 student records spanning 2012 to 2026",
+              "Includes student photographs, academic history, research documents",
+              "10+ GB total data volume — largest single breach of the campaign",
+            ],
+          },
+          {
+            phase:"CREDENTIAL ACCESS", num:"06", date:"May 14, 2026", color:"#DC2626", icon:"💳",
+            title:"mutreasury Gateway — Zero-Day Claimed",
+            severity:"CRITICAL", records:"28+ Universities",
+            details:[
+              "Group claimed exploitation via unpatched zero-day vulnerability (UNVERIFIED)",
+              "Admin credentials and API keys for payment gateway exposed",
+              "28+ Egyptian universities' payment infrastructure impacted",
+              "Financial fraud risk at scale — credentials advertised on DarkForums",
+            ],
+          },
+          {
+            phase:"IMPACT", num:"07", date:"May 17, 2026", color:C.red, icon:"📢",
+            title:"pat.edu.eg — Defacement & Community Message",
+            severity:"MEDIUM", records:null,
+            details:[
+              "Website defaced with direct message addressed to Egyptian community",
+              "INT3X / Quello$tanco signature displayed prominently",
+              "Provocation triggered widespread community OSINT investigation",
+              "Actor noticed surge in profile traffic — initiated account deletion",
+            ],
+          },
+          {
+            phase:"OPSEC FAILURE", num:"08", date:"May 17–18, 2026", color:C.green, icon:"⚖️",
+            title:"Attribution Complete — Law Enforcement Notified",
+            severity:"RESOLVED", records:null,
+            details:[
+              "DeXpose & Buguard attribution chain completed before actor's cleanup finished",
+              "Git commit metadata leaked real email → breach datasets → phone number match",
+              "Caller-ID lookup + LinkedIn + Upwork cross-reference → full identity confirmed",
+              "Unredacted attribution package formally submitted to law enforcement",
+            ],
+          },
+        ];
+
+        const VICTIMS = [
+          {
+            org:"EgyptAir", sector:"Aviation", icon:"✈️",
+            sev:"HIGH", sevColor:"#9A3412",
+            impact:"Data Sale for Financial Gain", records:"~104,000",
+            data:"Employee PII, resumes, internal credentials, HR and recruitment records",
+            date:"Feb 9, 2026",
+          },
+          {
+            org:"Egyptalum", sector:"Industrial / Manufacturing", icon:"🏭",
+            sev:"MEDIUM", sevColor:"#78350F",
+            impact:"Website Defacement", records:"Unknown",
+            data:"Website defaced; full system access claimed by INT3X under the Quello$tanco alias",
+            date:"Feb 23, 2026",
+          },
+          {
+            org:"Gen. Authority – Roads & Bridges", sector:"Government", icon:"🏛️",
+            sev:"HIGH", sevColor:"#9A3412",
+            impact:"Data Exfiltration", records:"Not Specified",
+            data:"Contract Extract System data — government procurement and infrastructure contracts",
+            date:"Feb 25, 2026",
+          },
+          {
+            org:"Mansoura University", sector:"Higher Education", icon:"🎓",
+            sev:"CRITICAL", sevColor:"#7F1D1D",
+            impact:"Mass Data Breach", records:"~989,000",
+            data:"Student records 2012–2026, photographs, research documents, internal files — 10+ GB",
+            date:"May 10, 2026",
+          },
+          {
+            org:"mutreasury Payment Gateway", sector:"Finance / Education", icon:"💳",
+            sev:"CRITICAL", sevColor:"#7F1D1D",
+            impact:"Credential Theft", records:"28+ Universities",
+            data:"Admin credentials, API keys — national payment gateway for higher education institutions",
+            date:"May 14, 2026",
+          },
+          {
+            org:"pat.edu.eg", sector:"Technical Education", icon:"🏫",
+            sev:"MEDIUM", sevColor:"#78350F",
+            impact:"Website Defacement", records:"N/A",
+            data:"Website defaced with INT3X message to Egyptian community; triggered attribution investigation",
+            date:"May 17, 2026",
+          },
+        ];
+
+        const MITRE_TACTICS = [
+          {
+            tactic:"Reconnaissance", color:"#7C3AED",
+            techs:[
+              { id:"T1589.001", name:"Gather Victim Identity: Credentials", detail:"Targeted HR/recruitment databases to harvest employee PII and credential intelligence" },
+              { id:"T1596",     name:"Search Open Technical Databases",     detail:"Bug bounty research on HackerOne/Bugcrowd used to identify target vulnerabilities" },
+            ],
+          },
+          {
+            tactic:"Resource Development", color:"#1D4ED8",
+            techs:[
+              { id:"T1583.001", name:"Acquire Infrastructure: Domains",      detail:"Cybercrime forum infrastructure + encrypted comms platform established" },
+              { id:"T1588.006", name:"Obtain Capabilities: Vulnerabilities", detail:"Claimed zero-day acquisition targeting mutreasury payment gateway (unverified)" },
+            ],
+          },
+          {
+            tactic:"Initial Access", color:"#D97706",
+            techs:[
+              { id:"T1190", name:"Exploit Public-Facing Application", detail:"Claimed zero-day exploit targeting payment gateway; web portal attacks across campaign" },
+              { id:"T1078", name:"Valid Accounts",                    detail:"Compromised administrator credentials leveraged for persistent system access" },
+            ],
+          },
+          {
+            tactic:"Credential Access", color:"#DC2626",
+            techs:[
+              { id:"T1552.001", name:"Unsecured Credentials in Files", detail:"API keys and hardcoded admin credentials exposed from mutreasury gateway breach" },
+            ],
+          },
+          {
+            tactic:"Collection", color:"#0891B2",
+            techs:[
+              { id:"T1530", name:"Data from Cloud / Network Storage", detail:"Student records, photos, research docs bulk-collected from university systems" },
+            ],
+          },
+          {
+            tactic:"Command & Control", color:"#059669",
+            techs:[
+              { id:"T1573", name:"Encrypted Channel", detail:"Session app (no phone # required) for buyer comms; Discord for INT3X team coordination" },
+            ],
+          },
+          {
+            tactic:"Exfiltration", color:"#9333EA",
+            techs:[
+              { id:"T1041", name:"Exfiltration Over C2 Channel", detail:"Data staged and moved across multiple breach operations throughout campaign" },
+              { id:"T1567", name:"Exfiltration Over Web Service", detail:"Exfiltrated data transferred via web services; advertised and sold on DarkForums" },
+            ],
+          },
+          {
+            tactic:"Impact", color:"#E53935",
+            techs:[
+              { id:"T1491.002", name:"External Website Defacement", detail:"Egyptalum and pat.edu.eg defaced; INT3X / Quello$tanco signature on both operations" },
+            ],
+          },
+        ];
+
+        const INFRA_NODES = [
+          { id:"actor",   x:310, y:235, r:38, color:C.gold,   icon:"🎭", label:"Quellostanco", sub:"INT3X Founder",    type:"actor"  },
+          { id:"crow",    x:135, y:110, r:28, color:C.purple, icon:"👤", label:"CrowStealer",  sub:"INT3X Member",     type:"member" },
+          { id:"bigf",    x:135, y:355, r:28, color:C.purple, icon:"👤", label:"bigF",          sub:"INT3X Member",     type:"member" },
+          { id:"session", x:490, y: 90, r:22, color:C.green,  icon:"🔐", label:"Session App",   sub:"Encrypted C2",     type:"tool"   },
+          { id:"discord", x:520, y:200, r:22, color:C.purple, icon:"💬", label:"Discord",        sub:"Team Coord",       type:"tool"   },
+          { id:"dkfrm",   x:505, y:315, r:22, color:C.red,    icon:"🕶️", label:"DarkForums",    sub:"Breach Ads",       type:"tool"   },
+          { id:"reddit",  x:475, y:425, r:22, color:C.orange, icon:"📱", label:"Reddit",         sub:"Recruitment",      type:"tool"   },
+          { id:"github",  x:325, y:455, r:22, color:C.slate,  icon:"💻", label:"GitHub",         sub:"ID Leak (Git)",    type:"tool"   },
+          { id:"eair",    x: 75, y: 55, r:20, color:C.red,    icon:"✈️", label:"EgyptAir",      sub:"104K records",     type:"victim" },
+          { id:"ealum",   x: 40, y:185, r:20, color:C.red,    icon:"🏭", label:"Egyptalum",     sub:"Defacement",       type:"victim" },
+          { id:"roads",   x: 40, y:310, r:20, color:C.red,    icon:"🏛️", label:"Roads Auth",    sub:"Contract Data",    type:"victim" },
+          { id:"mans",    x: 75, y:435, r:20, color:"#991B1B", icon:"🎓", label:"Mansoura",     sub:"989K records",     type:"victim" },
+          { id:"mutr",    x:190, y:475, r:20, color:"#991B1B", icon:"💳", label:"mutreasury",   sub:"28+ Universities", type:"victim" },
+          { id:"pat",     x:305, y: 45, r:20, color:C.red,    icon:"🏫", label:"pat.edu.eg",    sub:"Defacement",       type:"victim" },
+        ];
+
+        const INFRA_EDGES = [
+          { a:"actor", b:"crow",    color:C.purple },
+          { a:"actor", b:"bigf",    color:C.purple },
+          { a:"actor", b:"session", color:C.green  },
+          { a:"actor", b:"discord", color:C.purple },
+          { a:"actor", b:"dkfrm",   color:C.red    },
+          { a:"actor", b:"reddit",  color:C.orange },
+          { a:"actor", b:"github",  color:C.slate  },
+          { a:"actor", b:"eair",    color:C.red    },
+          { a:"actor", b:"ealum",   color:C.red    },
+          { a:"actor", b:"pat",     color:C.red    },
+          { a:"crow",  b:"roads",   color:C.purple },
+          { a:"crow",  b:"mans",    color:C.purple },
+          { a:"crow",  b:"mutr",    color:C.purple },
+          { a:"bigf",  b:"mans",    color:C.purple, dashed:true },
+          { a:"bigf",  b:"mutr",    color:C.purple, dashed:true },
+          { a:"dkfrm", b:"eair",    color:C.red,    dashed:true },
+          { a:"dkfrm", b:"mans",    color:C.red,    dashed:true },
+        ];
+
+        const ATTR_NODES = [
+          { id:"Q",  x:305, y:215, r:42, color:C.gold,    icon:"🎭", label:"Quellostanco",  sub:"Threat Actor"       },
+          { id:"CS", x:135, y: 85, r:28, color:C.purple,  icon:"👤", label:"CrowStealer",   sub:"INT3X Member"       },
+          { id:"BF", x:480, y: 85, r:28, color:C.purple,  icon:"👤", label:"bigF",           sub:"INT3X Member"       },
+          { id:"HO", x: 60, y:230, r:24, color:C.blue,    icon:"🐛", label:"HackerOne",     sub:"quello_stanco"      },
+          { id:"BC", x: 75, y:360, r:24, color:C.blue,    icon:"🐛", label:"Bugcrowd",      sub:"quello_stanco"      },
+          { id:"RD", x:195, y:440, r:24, color:C.orange,  icon:"📱", label:"Reddit",         sub:"Recruit posts"      },
+          { id:"GH", x:355, y:450, r:24, color:C.slate,   icon:"💻", label:"GitHub",         sub:"Email in commits"   },
+          { id:"UP", x:510, y:365, r:24, color:"#14B8A6", icon:"💼", label:"Upwork",         sub:"Linux/Sec Expert"   },
+          { id:"LI", x:540, y:235, r:24, color:C.cyan,    icon:"🔗", label:"LinkedIn",       sub:"Identity Confirmed" },
+          { id:"SE", x:180, y: 50, r:22, color:C.green,   icon:"🔐", label:"Session ID",     sub:"C2 comms"           },
+          { id:"DF", x:430, y: 50, r:22, color:C.red,     icon:"🕶️", label:"DarkForums",    sub:"Breach ads"         },
+          { id:"BR", x:305, y:375, r:22, color:"#EF4444", icon:"📂", label:"Breach Dataset", sub:"ULP — phone match"  },
+        ];
+
+        const ATTR_EDGES = [
+          { a:"Q",  b:"CS", color:C.purple                         },
+          { a:"Q",  b:"BF", color:C.purple                         },
+          { a:"Q",  b:"HO", color:C.blue,    label:"alias reuse"   },
+          { a:"Q",  b:"BC", color:C.blue,    label:"alias reuse"   },
+          { a:"Q",  b:"RD", color:C.orange,  label:"same persona"  },
+          { a:"Q",  b:"GH", color:C.slate,   label:"email leaked"  },
+          { a:"Q",  b:"UP", color:"#14B8A6", label:"real ID"       },
+          { a:"Q",  b:"LI", color:C.cyan,    label:"confirmed"     },
+          { a:"Q",  b:"SE", color:C.green,   label:"uses"          },
+          { a:"Q",  b:"DF", color:C.red,     label:"advertises"    },
+          { a:"GH", b:"BR", color:C.slate,   label:"leaked email"  },
+          { a:"BR", b:"LI", color:"#EF4444", label:"phone → name"  },
+          { a:"UP", b:"LI", color:"#14B8A6", label:"cross-ref"     },
+        ];
+
+        function SevBadge({ level }) {
+          const m = {
+            CRITICAL:["#7F1D1D","#FCA5A5"],
+            HIGH:    ["#9A3412","#FED7AA"],
+            MEDIUM:  ["#78350F","#FDE68A"],
+            LOW:     ["#1E3A5F","#BAE6FD"],
+            RESOLVED:["#14532D","#BBF7D0"],
+          };
+          const [bg,fg] = m[level] ?? m.LOW;
+          return (
+            <span style={{ background:bg, color:fg, padding:"2px 8px", borderRadius:3,
+              fontSize:9, fontWeight:800, letterSpacing:"0.07em", fontFamily:"monospace" }}>
+              {level}
+            </span>
+          );
+        }
+
+        function VizHeader({ icon, title, sub }) {
+          return (
+            <div style={{ marginBottom:18 }}>
+              <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:4 }}>
+                <span style={{ fontSize:18 }}>{icon}</span>
+                <h2 style={{ color:C.gold, fontSize:15, fontWeight:800, margin:0 }}>{title}</h2>
+              </div>
+              {sub && <p style={{ color:C.muted, fontSize:11, margin:0, paddingLeft:28 }}>{sub}</p>}
+            </div>
+          );
+        }
+
+        function useGraphState(nodes, edges) {
+          const [hov, setHov] = useState(null);
+          const nodeById = Object.fromEntries(nodes.map(n=>[n.id,n]));
+          const connectedTo = id => new Set(
+            edges.filter(e=>e.a===id||e.b===id).map(e=>e.a===id?e.b:e.a)
+          );
+          const isHov   = id => hov===id;
+          const isDim   = id => !!hov && !isHov(id) && !connectedTo(hov).has(id);
+          const edgeBright = e => !!hov && (e.a===hov||e.b===hov);
+          const edgeDim    = e => !!hov && !edgeBright(e);
+          return { hov, setHov, nodeById, connectedTo, isHov, isDim, edgeBright, edgeDim };
+        }
+
+        function GraphEdge({ nodes, edge, bright, dim }) {
+          const n1 = nodes.find(n=>n.id===edge.a);
+          const n2 = nodes.find(n=>n.id===edge.b);
+          if (!n1||!n2) return null;
+          const dx=n2.x-n1.x, dy=n2.y-n1.y, d=Math.sqrt(dx*dx+dy*dy)||1;
+          return (
+            <line
+              x1={n1.x+(dx/d)*n1.r} y1={n1.y+(dy/d)*n1.r}
+              x2={n2.x-(dx/d)*n2.r} y2={n2.y-(dy/d)*n2.r}
+              stroke={bright ? edge.color : "#243047"}
+              strokeWidth={bright ? 2.5 : 1}
+              strokeDasharray={edge.dashed ? "5,4" : "none"}
+              opacity={dim ? 0.06 : bright ? 0.95 : 0.45}
+              style={{ transition:"all 0.15s" }}
+            />
+          );
+        }
+
+        function GraphNode({ node, hovered, dimmed, onEnter, onLeave }) {
+          return (
+            <g style={{ cursor:"pointer" }} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+              <circle cx={node.x} cy={node.y}
+                r={node.r+(hovered?5:0)}
+                fill={hovered ? node.color : C.surface2}
+                stroke={node.color}
+                strokeWidth={hovered?3:1.5}
+                opacity={dimmed?0.1:1}
+                style={{ transition:"all 0.15s",
+                  filter:hovered?`drop-shadow(0 0 10px ${node.color}99)`:"none" }}
+              />
+              <text x={node.x} y={node.y+1}
+                textAnchor="middle" dominantBaseline="middle"
+                fontSize={node.r>35?17:node.r>25?13:11}
+                opacity={dimmed?0.08:1}
+                style={{ userSelect:"none", pointerEvents:"none" }}>
+                {node.icon}
+              </text>
+              <text x={node.x} y={node.y+node.r+11}
+                textAnchor="middle" fontSize={8.5} fontWeight="700"
+                fill={dimmed?"#1C2640":node.color}
+                style={{ userSelect:"none", pointerEvents:"none" }}>
+                {node.label}
+              </text>
+              <text x={node.x} y={node.y+node.r+21}
+                textAnchor="middle" fontSize={7.5}
+                fill={dimmed?"#0F1520":C.muted}
+                style={{ userSelect:"none", pointerEvents:"none" }}>
+                {node.sub}
+              </text>
+            </g>
+          );
+        }
+
+        function KillChain() {
+          const [active, setActive] = useState(null);
+          return (
+            <div>
+              <VizHeader icon="⏱" title="Attack Kill Chain — Campaign Timeline"
+                sub="Feb 9 – May 18, 2026  ·  Click any phase card to expand details"/>
+              <div style={{ position:"relative", paddingLeft:108 }}>
+                <div style={{
+                  position:"absolute", left:97, top:18, bottom:18, width:3, borderRadius:2,
+                  background:"linear-gradient(180deg,#8B5CF6 0%,#F97316 28%,#DC2626 60%,#E53935 78%,#22C55E 100%)",
+                }}/>
+                {KILL_CHAIN.map((ev,i) => {
+                  const open = active===i;
+                  return (
+                    <div key={i} onClick={()=>setActive(open?null:i)}
+                      style={{ display:"flex", alignItems:"flex-start", marginBottom:10,
+                        cursor:"pointer", opacity:active!==null&&!open?0.4:1,
+                        transition:"opacity 0.2s" }}>
+                      <div style={{
+                        position:"absolute", left:0, width:90, textAlign:"right",
+                        paddingRight:10, paddingTop:11, fontSize:9.5,
+                        color:C.textDim, lineHeight:1.3, fontFamily:"monospace",
+                      }}>
+                        {ev.date}
+                      </div>
+                      <div style={{
+                        position:"absolute", left:86,
+                        width:24, height:24, borderRadius:"50%", marginTop:7, zIndex:2,
+                        background:open?ev.color:C.surface2,
+                        border:`2.5px solid ${ev.color}`,
+                        display:"flex", alignItems:"center", justifyContent:"center",
+                        fontSize:10, transition:"all 0.2s",
+                        boxShadow:open?`0 0 16px ${ev.color}88`:"none",
+                      }}>
+                        {ev.icon}
+                      </div>
+                      <div style={{
+                        flex:1, background:open?C.surface3:C.surface2,
+                        border:`1.5px solid ${open?ev.color:C.border}`,
+                        borderRadius:8, padding:"10px 14px", transition:"all 0.2s",
+                      }}>
+                        <div style={{ display:"flex", justifyContent:"space-between",
+                          alignItems:"flex-start", flexWrap:"wrap", gap:6 }}>
+                          <div>
+                            <div style={{ color:ev.color, fontSize:9, fontWeight:800,
+                              letterSpacing:"0.12em", marginBottom:3, fontFamily:"monospace" }}>
+                              PHASE {ev.num}  ·  {ev.phase}
+                            </div>
+                            <div style={{ color:C.text, fontSize:13, fontWeight:700, lineHeight:1.3 }}>
+                              {ev.title}
+                            </div>
+                          </div>
+                          <div style={{ display:"flex", gap:5, alignItems:"center", flexShrink:0 }}>
+                            {ev.severity && <SevBadge level={ev.severity}/>}
+                            {ev.records && (
+                              <span style={{ background:"#060D1A", color:C.cyan, padding:"2px 8px",
+                                borderRadius:3, fontSize:9, fontWeight:700, fontFamily:"monospace" }}>
+                                {ev.records}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        {open && (
+                          <div style={{ marginTop:10, paddingTop:10, borderTop:`1px solid ${C.border}` }}>
+                            {ev.details.map((d,j)=>(
+                              <div key={j} style={{ display:"flex", gap:8, marginBottom:5,
+                                color:C.textDim, fontSize:11.5, lineHeight:1.5 }}>
+                                <span style={{ color:ev.color, flexShrink:0 }}>›</span>
+                                {d}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+
+        function TargetMap() {
+          const [sel, setSel] = useState(null);
+          const stats = [
+            { v:"6+",    l:"Total Targets", c:C.gold   },
+            { v:"~1.1M+",l:"Records",       c:C.red    },
+            { v:"5",     l:"Sectors Hit",   c:C.purple },
+            { v:"🇪🇬",    l:"Country",       c:C.green  },
+            { v:"10GB+", l:"Data Volume",   c:C.cyan   },
+            { v:"2",     l:"Defacements",   c:C.orange },
+          ];
+          return (
+            <div>
+              <VizHeader icon="🎯" title="Victim Landscape — Egypt 2026"
+                sub="All confirmed targets are Egyptian organizations · Click a card for full details"/>
+              <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:18 }}>
+                {stats.map((s,i)=>(
+                  <div key={i} style={{ background:C.surface2, border:`1px solid ${C.border}`,
+                    borderRadius:8, padding:"8px 14px", textAlign:"center", minWidth:80 }}>
+                    <div style={{ color:s.c, fontSize:17, fontWeight:900, lineHeight:1 }}>{s.v}</div>
+                    <div style={{ color:C.muted, fontSize:9.5, marginTop:3 }}>{s.l}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{ marginBottom:14, overflowX:"auto" }}>
+                <div style={{ display:"flex", gap:0, minWidth:500 }}>
+                  {["Aviation","Industrial","Government","Higher Education","Finance / Education","Technical Education"]
+                    .map((s,i)=>(
+                    <div key={i} style={{
+                      flex:1, textAlign:"center", padding:"5px 4px",
+                      background:["#8B5CF622","#2563EB22","#D9770622","#DC262622","#7F1D1D22","#78350F22"][i],
+                      borderRight:i<5?`1px solid ${C.border}`:"none",
+                      color:["#A78BFA","#60A5FA","#FBBF24","#F87171","#FCA5A5","#FCD34D"][i],
+                      fontSize:9, fontWeight:700, fontFamily:"monospace", letterSpacing:"0.04em",
+                    }}>
+                      {s.split(" ").map((w,j)=><div key={j}>{w}</div>)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(230px,1fr))", gap:10 }}>
+                {VICTIMS.map((v,i)=>{
+                  const open = sel===i;
+                  return (
+                    <div key={i} onClick={()=>setSel(open?null:i)} style={{
+                      background:open?C.surface3:C.surface2,
+                      border:`2px solid ${open?v.sevColor:C.border}`,
+                      borderRadius:10, padding:"13px 13px 13px 17px",
+                      cursor:"pointer", position:"relative", overflow:"hidden",
+                      transition:"all 0.2s",
+                    }}>
+                      <div style={{ position:"absolute", left:0, top:0, bottom:0, width:4, background:v.sevColor }}/>
+                      <div style={{ fontSize:20, marginBottom:6 }}>{v.icon}</div>
+                      <div style={{ color:C.textDim, fontSize:9, fontWeight:700, letterSpacing:"0.08em", marginBottom:4, fontFamily:"monospace" }}>
+                        {v.sector.toUpperCase()}
+                      </div>
+                      <div style={{ color:C.text, fontSize:12.5, fontWeight:700, lineHeight:1.35, marginBottom:8 }}>
+                        {v.org}
+                      </div>
+                      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
+                        <SevBadge level={v.sev}/>
+                        <span style={{ color:C.muted, fontSize:9.5 }}>{v.date}</span>
+                      </div>
+                      <div style={{ background:"#040810", borderRadius:4, padding:"4px 8px", fontSize:9.5, color:C.cyan, fontFamily:"monospace" }}>
+                        📦 {v.records}
+                      </div>
+                      {open && (
+                        <div style={{ marginTop:10, paddingTop:10, borderTop:`1px solid ${C.border}` }}>
+                          <div style={{ color:C.orange, fontSize:9.5, fontWeight:700, letterSpacing:"0.06em", marginBottom:5, fontFamily:"monospace" }}>
+                            {v.impact.toUpperCase()}
+                          </div>
+                          <div style={{ color:C.textDim, fontSize:11, lineHeight:1.6 }}>
+                            {v.data}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+
+        function InfraMap() {
+          const g = useGraphState(INFRA_NODES, INFRA_EDGES);
+          const legend = [
+            { c:C.gold,   l:"Threat Actor"        },
+            { c:C.purple, l:"Group Member"        },
+            { c:C.green,  l:"Platform / Tool"     },
+            { c:C.red,    l:"Victim Organization" },
+          ];
+          return (
+            <div>
+              <VizHeader icon="🔌" title="Attack Infrastructure & Relationship Map"
+                sub="Hover any node to highlight its connections  ·  Dashed lines = indirect / advertising links"/>
+              <div style={{ display:"flex", gap:14, marginBottom:12, flexWrap:"wrap", alignItems:"center" }}>
+                {legend.map((l,i)=>(
+                  <div key={i} style={{ display:"flex", alignItems:"center", gap:6 }}>
+                    <div style={{ width:9, height:9, borderRadius:"50%", background:l.c }}/>
+                    <span style={{ color:C.textDim, fontSize:10.5 }}>{l.l}</span>
+                  </div>
+                ))}
+              </div>
+              <div style={{ background:C.bg, border:`1px solid ${C.border}`, borderRadius:12, overflow:"hidden" }}>
+                <svg viewBox="0 0 620 510" width="100%" style={{ display:"block" }}>
+                  {INFRA_EDGES.map((e,i)=>(
+                    <GraphEdge key={i} nodes={INFRA_NODES} edge={e} bright={g.edgeBright(e)} dim={g.edgeDim(e)}/>
+                  ))}
+                  {INFRA_NODES.map(node=>(
+                    <GraphNode key={node.id} node={node} hovered={g.isHov(node.id)} dimmed={g.isDim(node.id)}
+                      onEnter={()=>g.setHov(node.id)} onLeave={()=>g.setHov(null)}/>
+                  ))}
+                </svg>
+              </div>
+              {g.hov && (
+                <div style={{ marginTop:8, background:C.surface2, border:`1px solid ${C.border}`, borderRadius:6, padding:"7px 14px", fontSize:12 }}>
+                  <span style={{ color:g.nodeById[g.hov]?.color, fontWeight:700 }}>{g.nodeById[g.hov]?.label}</span>
+                  <span style={{ color:C.muted }}> · {g.nodeById[g.hov]?.sub}</span>
+                  <span style={{ color:C.muted, fontSize:10.5 }}>{" — "}{INFRA_EDGES.filter(e=>e.a===g.hov||e.b===g.hov).length} connections</span>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        function MitreTTPs() {
+          const [sel, setSel] = useState(null);
+          const total = MITRE_TACTICS.reduce((s,t)=>s+t.techs.length,0);
+          return (
+            <div>
+              <VizHeader icon="⚔" title="MITRE ATT&CK® Technique Mapping" sub={`${MITRE_TACTICS.length} tactics  ·  ${total} techniques identified`}/>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(205px,1fr))", gap:8, marginBottom:16 }}>
+                {MITRE_TACTICS.map((tac,ti)=>(
+                  <div key={ti} style={{ background:C.surface2, border:`1px solid ${tac.color}33`, borderRadius:8, overflow:"hidden" }}>
+                    <div style={{ background:`${tac.color}18`, padding:"7px 11px", borderBottom:`2px solid ${tac.color}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                      <span style={{ color:tac.color, fontWeight:800, fontSize:9.5, letterSpacing:"0.06em", fontFamily:"monospace" }}>{tac.tactic.toUpperCase()}</span>
+                      <div style={{ background:tac.color, color:C.bg, borderRadius:"50%", width:17, height:17, fontSize:9.5, fontWeight:900, display:"flex", alignItems:"center", justifyContent:"center" }}>{tac.techs.length}</div>
+                    </div>
+                    {tac.techs.map((tech,ki)=>{
+                      const key=`${ti}-${ki}`, open=sel===key;
+                      return (
+                        <div key={ki} onClick={()=>setSel(open?null:key)} style={{ padding:"8px 11px", borderBottom:ki<tac.techs.length-1?`1px solid ${C.border}`:"none", cursor:"pointer", background:open?C.surface3:"transparent", transition:"background 0.15s" }}>
+                          <div style={{ display:"flex", alignItems:"flex-start", gap:7 }}>
+                            <span style={{ background:`${tac.color}18`, color:tac.color, padding:"2px 5px", borderRadius:3, fontSize:8, fontFamily:"monospace", fontWeight:700, whiteSpace:"nowrap", flexShrink:0, marginTop:1 }}>{tech.id}</span>
+                            <span style={{ color:C.text, fontSize:10.5, fontWeight:600, lineHeight:1.4 }}>{tech.name}</span>
+                          </div>
+                          {open && <div style={{ color:C.textDim, fontSize:10.5, marginTop:7, lineHeight:1.5, paddingLeft:8, borderLeft:`2px solid ${tac.color}66` }}>{tech.detail}</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
+
+        function ActorGraph() {
+          const g = useGraphState(ATTR_NODES, ATTR_EDGES);
+          return (
+            <div>
+              <VizHeader icon="🔗" title="Actor Attribution & Identity Graph" sub="OSINT attribution chain that unmasked Quellostanco"/>
+              <div style={{ background:C.surface2, border:`1px solid ${C.gold}33`, borderRadius:8, padding:"10px 14px", marginBottom:14 }}>
+                <div style={{ color:C.gold, fontSize:9.5, fontWeight:800, letterSpacing:"0.1em", marginBottom:6, fontFamily:"monospace" }}>ATTRIBUTION PIVOT CHAIN</div>
+                <div style={{ display:"flex", gap:4, flexWrap:"wrap", alignItems:"center" }}>
+                  {[
+                    { t:"DarkForums Breach", c:C.red }, { t:"→", c:C.muted },
+                    { t:"Outlook Alias", c:C.blue }, { t:"→", c:C.muted },
+                    { t:"GitHub Commits", c:C.slate }, { t:"→", c:C.muted },
+                    { t:"ULP Dataset", c:"#EF4444" }, { t:"→", c:C.muted },
+                    { t:"Phone Match", c:C.orange }, { t:"→", c:C.muted },
+                    { t:"Caller-ID Lookup", c:C.purple }, { t:"→", c:C.muted },
+                    { t:"Upwork Profile", c:"#14B8A6"}, { t:"→", c:C.muted },
+                    { t:"LinkedIn Confirmed ✓", c:C.green },
+                  ].map((item,i)=>(
+                    <span key={i} style={{ color:item.c, fontSize:10, fontWeight:item.t==="→"?400:700, fontFamily:item.t!=="→"?"monospace":"inherit" }}>{item.t}</span>
+                  ))}
+                </div>
+              </div>
+              <div style={{ background:C.bg, border:`1px solid ${C.border}`, borderRadius:12, overflow:"hidden" }}>
+                <svg viewBox="0 0 620 500" width="100%" style={{ display:"block" }}>
+                  <ellipse cx={310} cy={145} rx={195} ry={88} fill="#8B5CF606" stroke="#8B5CF620" strokeWidth={1.5} strokeDasharray="6,5"/>
+                  {ATTR_EDGES.map((e,i)=>{
+                    const n1=ATTR_NODES.find(n=>n.id===e.a);
+                    const n2=ATTR_NODES.find(n=>n.id===e.b);
+                    if (!n1||!n2) return null;
+                    const bright=g.edgeBright(e), dim=g.edgeDim(e);
+                    const dx=n2.x-n1.x, dy=n2.y-n1.y, dist=Math.sqrt(dx*dx+dy*dy)||1;
+                    const x1=n1.x+(dx/dist)*n1.r, y1=n1.y+(dy/dist)*n1.r;
+                    const x2=n2.x-(dx/dist)*n2.r, y2=n2.y-(dy/dist)*n2.r;
+                    return (
+                      <g key={i}>
+                        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={bright?e.color:"#243047"} strokeWidth={bright?2.5:1} opacity={dim?0.06:bright?0.95:0.45} style={{ transition:"all 0.15s" }}/>
+                        {bright && e.label && <text x={(x1+x2)/2} y={(y1+y2)/2-5} textAnchor="middle" fontSize={8} fontWeight="700" fill={e.color} opacity={0.9} style={{ pointerEvents:"none", userSelect:"none" }}>{e.label}</text>}
+                      </g>
+                    );
+                  })}
+                  {ATTR_NODES.map(node=>(
+                    <GraphNode key={node.id} node={node} hovered={g.isHov(node.id)} dimmed={g.isDim(node.id)} onEnter={()=>g.setHov(node.id)} onLeave={()=>g.setHov(null)}/>
+                  ))}
+                </svg>
+              </div>
+            </div>
+          );
+        }
+
+        function App() {
+          const [tab, setTab] = useState("killchain");
+          const views = { killchain: <KillChain/>, targets: <TargetMap/>, infra: <InfraMap/>, ttps: <MitreTTPs/>, actor: <ActorGraph/> };
+          const TABS = [
+            { id:"killchain", label:"Kill Chain",    icon:"⏱" },
+            { id:"targets",   label:"Target Map",    icon:"🎯" },
+            { id:"infra",     label:"Infrastructure",icon:"🔌" },
+            { id:"ttps",      label:"TTPs / MITRE",  icon:"⚔" },
+            { id:"actor",     label:"Actor Graph",   icon:"🔗" },
+          ];
+          return (
+            <div style={{ background:C.bg, minHeight:"100vh", color:C.text, fontFamily:"-apple-system,'Segoe UI',system-ui,sans-serif" }}>
+              <div style={{ background:C.surface, borderBottom:`2.5px solid ${C.gold}`, padding:"11px 20px", display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:8 }}>
+                <div>
+                  <div style={{ color:C.gold, fontSize:9, fontWeight:800, letterSpacing:"0.18em", fontFamily:"monospace", marginBottom:3 }}>CYBER THREAT INTELLIGENCE  ·  INTERACTIVE VISUAL ANALYSIS</div>
+                  <div style={{ color:C.text, fontSize:14.5, fontWeight:800 }}>QUELLOSTANCO / INT3X — Egyptian Infrastructure Campaign 2026</div>
+                </div>
+                <div style={{ display:"flex", gap:5, flexWrap:"wrap" }}>
+                  {[["TLP:AMBER","#7F1D1D","#FCA5A5"], ["THREAT: HIGH","#9A3412","#FED7AA"], ["EGYPT 🇪🇬","#14532D","#BBF7D0"], ["ATTRIBUTED ✓","#1E3A5F","#BAE6FD"]].map(([t,bg,fg],i)=>(
+                    <span key={i} style={{ background:bg, color:fg, padding:"3px 9px", borderRadius:3, fontSize:9, fontWeight:800, fontFamily:"monospace" }}>{t}</span>
+                  ))}
+                </div>
+              </div>
+              <div style={{ background:C.surface, borderBottom:`1px solid ${C.border}`, padding:"0 20px", display:"flex", overflowX:"auto" }}>
+                {TABS.map(t=>{
+                  const on = tab===t.id;
+                  return (
+                    <button key={t.id} onClick={()=>setTab(t.id)} style={{ background:"transparent", border:"none", borderBottom:`2.5px solid ${on?C.gold:"transparent"}`, color:on?C.gold:C.muted, padding:"11px 16px", cursor:"pointer", fontSize:11.5, fontWeight:700, letterSpacing:"0.04em", whiteSpace:"nowrap", display:"flex", alignItems:"center", gap:6, transition:"color 0.15s" }}>
+                      {t.icon} {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ padding:"22px 20px", maxWidth:960, margin:"0 auto" }}>{views[tab]}</div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
